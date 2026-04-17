@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>人事部よろず相談AIチャットボット</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+      background: linear-gradient(135deg, #f5f7ff, #eef2ff);
+      color: #333;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 780px;
+      height: 92vh;
+      background: #ffffff;
+      border-radius: 22px;
+      box-shadow: 0 18px 50px rgba(61, 77, 160, 0.14);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid #e7ebf8;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #6d7cff, #8f6bff);
+      color: white;
+      padding: 12px 16px 10px;
+      flex-shrink: 0;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.3;
+      letter-spacing: 0.02em;
+    }
+
+    .title-wrap p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      opacity: 0.92;
+      line-height: 1.5;
+    }
+
+    .score-board {
+      min-width: 170px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 14px;
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    .score-label {
+      font-size: 10px;
+      opacity: 0.9;
+      margin-bottom: 2px;
+      color: #e8edff;
+    }
+
+    .score-value {
+      font-size: 18px;
+      font-weight: bold;
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+      color: #ffe58f;
+    }
+
+    .score-sub {
+      margin-top: 2px;
+      font-size: 10px;
+      opacity: 0.85;
+      color: #dbe3ff;
+      line-height: 1.4;
+    }
+
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      background:
+        radial-gradient(circle at top right, rgba(143, 107, 255, 0.06), transparent 25%),
+        linear-gradient(180deg, #fbfcff 0%, #f6f8ff 100%);
+    }
+
+    .message-row {
+      display: flex;
+      margin-bottom: 14px;
+      animation: fadeInUp 0.25s ease;
+    }
+
+    .message-row.user {
+      justify-content: flex-end;
+    }
+
+    .message-row.bot {
+      justify-content: flex-start;
+    }
+
+    .message-row.system {
+      justify-content: flex-start;
+    }
+
+    .bubble {
+      max-width: 78%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      line-height: 1.7;
+      font-size: 14px;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.06);
+    }
+
+    .user .bubble {
+      background: linear-gradient(135deg, #6d7cff, #5c6df5);
+      color: #fff;
+      border-bottom-right-radius: 6px;
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+    }
+
+    .bot .bubble {
+      background: #fff;
+      color: #333;
+      border: 1px solid #e7eaf4;
+      border-bottom-left-radius: 6px;
+    }
+
+    .thinking-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #7b839d;
+      padding: 2px 4px;
+      text-align: left;
+    }
+
+    .thinking-dots {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .thinking-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #8d97bd;
+      animation: blink 1.2s infinite;
+      opacity: 0.4;
+    }
+
+    .thinking-dots span:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    .thinking-dots span:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+
+    .meta {
+      font-size: 10px;
+      color: #8a90a6;
+      margin-top: 5px;
+      padding: 0 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      margin-top: 8px;
+      background: linear-gradient(135deg, #fff3cd, #ffe8a3);
+      color: #8a6500;
+      border: 1px solid #ffe08a;
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: bold;
+      box-shadow: 0 4px 12px rgba(255, 193, 7, 0.18);
+    }
+
+    .input-area {
+      border-top: 1px solid #e8ebf5;
+      background: #fff;
+      padding: 12px;
+      flex-shrink: 0;
+    }
+
+    .input-box {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    textarea {
+      flex: 1;
+      height: 50px;
+      min-height: 50px;
+      max-height: 50px;
+      resize: none;
+      overflow-y: hidden;
+      border: 1px solid #dbe1f0;
+      border-radius: 14px;
+      padding: 12px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      background: #fafbff;
+      line-height: 1.6;
+      white-space: nowrap;
+      word-break: normal;
+      overflow-x: auto;
+      overflow-wrap: normal;
+    }
+
+    textarea:focus {
+      border-color: #7d89ff;
+      box-shadow: 0 0 0 4px rgba(109, 124, 255, 0.12);
+      background: #fff;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s ease;
+      font-family: inherit;
+    }
+
+    .send-btn {
+      background: linear-gradient(135deg, #6d7cff, #5d6cf8);
+      color: white;
+      min-width: 84px;
+      box-shadow: 0 10px 22px rgba(109, 124, 255, 0.25);
+    }
+
+    .send-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px rgba(109, 124, 255, 0.32);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .sub-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sub-btn {
+      background: #f3f5ff;
+      color: #5160d8;
+      border: 1px solid #dde4ff;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+
+    .sub-btn:hover {
+      background: #eaf0ff;
+    }
+
+    @keyframes blink {
+      0%, 80%, 100% {
+        transform: scale(0.8);
+        opacity: 0.35;
+      }
+      40% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 10px;
+      }
+
+      .app {
+        height: 94vh;
+        border-radius: 16px;
+      }
+
+      .bubble {
+        max-width: 88%;
+      }
+
+      .title-wrap h1 {
+        font-size: 16px;
+      }
+
+      .title-wrap p {
+        font-size: 11px;
+      }
+
+      .score-board {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .user .bubble {
+        max-width: 88%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="header-top">
+        <div class="title-wrap">
+          <h1>人事部よろず相談AIチャットボット</h1>
+          <p>
+            人事っぽい悩みや相談を入れると、
+            それらしい角度から丁寧に考えて返してくれます。
+          </p>
+        </div>
+
+        <div class="score-board">
+          <div class="score-label">やるやんポイント累計</div>
+          <div class="score-value"><span id="totalPoints">0</span> pt</div>
+          <div class="score-sub" id="scoreSub">本日のがんばりを静かに評価中</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-area" id="chatArea"></div>
+
+    <div class="input-area">
+      <div class="input-box">
+        <textarea id="userInput" wrap="off" placeholder="相談内容を入力してください"></textarea>
+        <button class="send-btn" id="sendBtn">送信</button>
+      </div>
+
+      <div class="sub-actions">
+        <button class="sub-btn" onclick="insertSample('会議で毎回いい感じに話が終わるのに、結局誰も動きません。')">サンプル１</button>
+        <button class="sub-btn" onclick="insertSample('評価基準がよく分からず、頑張っても報われる気がしません。')">サンプル２</button>
+        <button class="sub-btn" onclick="insertSample('異動したいけど、今の部署に言い出しにくいです。')">サンプル３</button>
+        <button class="sub-btn" onclick="clearChat()">会話をリセット</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const chatArea = document.getElementById("chatArea");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const totalPointsEl = document.getElementById("totalPoints");
+    const scoreSub = document.getElementById("scoreSub");
+
+    let totalPoints = 0;
+
+    const openings = [
+      "それは、かなり本質的なテーマですね。",
+      "その観点まで考えているのは鋭いです。",
+      "そのモヤモヤ、見過ごさない方がいいやつですね。",
+      "なかなか一筋縄ではいかない論点です。",
+      "静かに大事なテーマに触れていますね。",
+      "その違和感を言葉にできているのは大きいです。"
+    ];
+
+    const middles = [
+      "こういう話は、個人の問題に見えて、実は構造の問題であることもあります。",
+      "感情だけでなく、事実ベースでも整理してみると見え方が変わることがあります。",
+      "一見すると小さく見えても、長期的にはじわじわ効いてくるテーマです。",
+      "『自分が気にしすぎなのでは』と抱え込むより、論点を分けて考えるのが大切です。",
+      "この手の話は、正しさより先に、関係者の納得感が問われがちです。",
+      "すぐ結論を出すより、まず状況を丁寧に見立てることに意味があります。"
+    ];
+
+    const vagueAdvice = [
+      "まずは、無理に結論を急がず、少し俯瞰して捉えてみてもよさそうです。",
+      "誰に、どの順番で、どの粒度で伝えるかはかなり重要です。",
+      "『今すぐ動く話』と『まだ寝かせてもよい話』を分けるだけでも前進です。",
+      "タイミングと伝え方しだいで、印象はかなり変わります。",
+      "一度、温度感の低いところで整理してみるのがよいかもしれません。",
+      "周囲との関係性を崩さずに進める余地は、まだありそうです。"
+    ];
+
+    const endings = [
+      "そこまで考えているのは偉い！やるやんポイント　ゲットだよ！",
+      "その視点を持てている時点で、かなりやるやんです。",
+      "雑に流さずに立ち止まれているのが、とても大事です。やるやんポイントです。",
+      "簡単ではないですが、その問題意識はかなり良いです。やるやんポイント追加です。",
+      "今すぐ全部まとまらなくても大丈夫です。今日のところは、やるやんポイント獲得です。",
+      "そこをちゃんと気にしているの、かなり偉いです。やるやんポイントをどうぞ。"
+    ];
+
+    const keywordReplies = [
+      {
+        keywords: ["上司", "指示", "ふわっと", "丸投げ"],
+        reply:
+`上司の指示がふわっとしている件、ありますよね。
+これは単なるコミュニケーションの話にも見えますが、役割分担のあいまいさが背景にある可能性もあります。
+大事なのは、あなた個人の理解力だけの問題として抱え込みすぎないことです。
+一方で、期待値のすり合わせ余地も残されています。
+そこまで考えているのは偉い！やるやんポイント　ゲットだよ！`
+      },
+      {
+        keywords: ["評価", "査定", "報われ", "基準"],
+        reply:
+`評価基準が見えにくいと、努力の向け先もぼやけますよね。
+これは気合いで乗り切るというより、評価される行動の解像度を上げる話かもしれません。
+ただ、組織によっては、その解像度自体がかなりあいまいなこともあります。
+その不透明さに気づけているのは、かなり大事な視点です。
+やるやんポイント　ゲットだよ！`
+      },
+      {
+        keywords: ["異動", "部署", "言い出し", "配置転換"],
+        reply:
+`異動の話って、希望そのものより『どう言うか』が難しいですよね。
+前向きな意思でも、受け手によっては波風っぽく見えることがあります。
+なので、気持ちと事情とタイミングを分けて整理するのがよさそうです。
+その時点で全部がまとまらなくても、考え方としてはかなり良いです。
+そこまで考えているのは偉い！やるやんポイント　ゲットだよ！`
+      },
+      {
+        keywords: ["退職", "辞めたい", "しんどい", "疲れた"],
+        reply:
+`それは、かなり消耗しているサインかもしれません。
+『辞めたい』には、今すぐ辞めたい場合と、今の状態から離れたい場合があります。
+両者は似ているようで、少し違います。
+まずは、そのどちらが近いのかを自分の中で分けてみるのも一つです。
+ここまで言葉にできている時点で、やるやんポイントです。`
+      },
+      {
+        keywords: ["人間関係", "気まずい", "苦手", "摩擦"],
+        reply:
+`人間関係の悩みは、業務課題の顔をしてやってくることがあります。
+どちらが悪いかで整理しようとすると、かえってしんどくなることもあります。
+相手を変える話なのか、自分の守り方の話なのか、線を引く視点が大事です。
+結論はまだ出なくても、その視点を持てているのはかなり偉いです。
+やるやんポイント　差し上げます。`
+      },
+      {
+        keywords: ["会議", "誰も動きません", "動かない", "議事録"],
+        reply:
+`会議で一度きれいに着地したのに、なぜか何も進まないこと、ありますよね。
+これは合意形成ができたように見えて、実は責任の所在がやや霧の中なのかもしれません。
+場の空気を読む力と、物事を前に進める設計力は、似ているようで別物です。
+そこに気づけている時点で、かなり解像度が高いです。
+やるやんポイント　ゲットだよ！`
+      }
+    ];
+
+    const thinkingMessages = [
+      "考え中…",
+      "人事部の気持ちで考え中…",
+      "日本テレビの歴史をひも解いて考え中…",
+      "組織と個人のはざまで考え中…",
+      "評価と納得感のバランスを考え中…",
+      "人事っぽい角度から深くうなずきつつ考え中…",
+      "関係者全員の顔を思い浮かべながら考え中…",
+      "それっぽい解像度を上げながら考え中…"
+    ];
+
+    const scoreComments = [
+      "本日のがんばりを静かに評価中",
+      "人事的観点から加点中",
+      "やるやんの波を観測中",
+      "相談の深みをポイント換算中",
+      "地味に良い視点を集計中",
+      "納得感をそれっぽく数値化中"
+    ];
+
+    function insertSample(text) {
+      userInput.value = text;
+      userInput.focus();
+      userInput.scrollLeft = userInput.scrollWidth;
+    }
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function createMessage(role, text, showBadge = false, pointGain = 0) {
+      const row = document.createElement("div");
+      row.className = `message-row ${role}`;
+
+      const wrap = document.createElement("div");
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+      wrap.appendChild(bubble);
+
+      if (showBadge) {
+        const badge = document.createElement("div");
+        badge.className = "badge";
+        badge.textContent = `やるやんポイント　＋${pointGain}`;
+        wrap.appendChild(badge);
+      }
+
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = role === "user" ? "あなた" : "AIチャットボット";
+      wrap.appendChild(meta);
+
+      row.appendChild(wrap);
+      chatArea.appendChild(row);
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    function createThinkingMessage(text) {
+      const row = document.createElement("div");
+      row.className = "message-row system";
+
+      const thinking = document.createElement("div");
+      thinking.className = "thinking-text";
+      thinking.innerHTML = `
+        <span>${text}</span>
+        <span class="thinking-dots">
+          <span></span><span></span><span></span>
+        </span>
+      `;
+
+      row.appendChild(thinking);
+      chatArea.appendChild(row);
+      chatArea.scrollTop = chatArea.scrollHeight;
+
+      return row;
+    }
+
+    function generateReply(input) {
+      const lower = input.toLowerCase();
+
+      for (const item of keywordReplies) {
+        if (item.keywords.some(keyword => lower.includes(keyword))) {
+          return item.reply;
+        }
+      }
+
+      return [
+        pick(openings),
+        pick(middles),
+        pick(vagueAdvice),
+        pick(endings)
+      ].join("\n");
+    }
+
+    async function runThinkingSequence() {
+      const count = 2 + Math.floor(Math.random() * 2);
+      const used = [];
+      let currentRow = null;
+
+      for (let i = 0; i < count; i++) {
+        let msg;
+        do {
+          msg = pick(thinkingMessages);
+        } while (used.includes(msg) && used.length < thinkingMessages.length);
+
+        used.push(msg);
+
+        if (currentRow) {
+          currentRow.remove();
+        }
+
+        currentRow = createThinkingMessage(msg);
+
+        const wait = 1100 + Math.random() * 1100;
+        await new Promise(resolve => setTimeout(resolve, wait));
+      }
+
+      if (currentRow) {
+        currentRow.remove();
+      }
+    }
+
+    function updatePoints(pointGain) {
+      totalPoints += pointGain;
+      totalPointsEl.textContent = totalPoints;
+      scoreSub.textContent = `${pick(scoreComments)}　（今回＋${pointGain}）`;
+    }
+
+    async function sendMessage() {
+      const text = userInput.value.trim();
+      if (!text) return;
+
+      createMessage("user", text);
+      userInput.value = "";
+      sendBtn.disabled = true;
+      userInput.disabled = true;
+
+      await runThinkingSequence();
+
+      const reply = generateReply(text);
+      const pointGain = 1 + Math.floor(Math.random() * 3);
+      updatePoints(pointGain);
+      createMessage("bot", reply, true, pointGain);
+
+      sendBtn.disabled = false;
+      userInput.disabled = false;
+      userInput.focus();
+    }
+
+    function clearChat() {
+      chatArea.innerHTML = "";
+      totalPoints = 0;
+      totalPointsEl.textContent = "0";
+      scoreSub.textContent = "本日のがんばりを静かに評価中";
+      userInput.value = "";
+      sendBtn.disabled = false;
+      userInput.disabled = false;
+      userInput.focus();
+    }
+
+    sendBtn.addEventListener("click", sendMessage);
+
+    userInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    userInput.addEventListener("paste", function () {
+      setTimeout(() => {
+        userInput.scrollLeft = userInput.scrollWidth;
+      }, 0);
+    });
+  </script>
+</body>
+</html>
